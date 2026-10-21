@@ -8,8 +8,6 @@ data/*.sqlite-*
 client_secret*.json
 
 # editor
-.vscode/*
-!.vscode/extensions.json
 .idea/
 
 # logs
