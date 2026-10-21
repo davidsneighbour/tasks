@@ -38,7 +38,7 @@ export default defineConfig({
   server: {
     // All interfaces (issue #16), so the dev server is reachable from other devices on the
     // LAN, same as the production server.
-    host: "0.0.0.0",
+    host: "192.168.1.201",
     port: 5173,
     proxy: {
       "/api": "http://127.0.0.1:3070",
