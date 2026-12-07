@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import fastifyStatic from "@fastify/static";
 import Fastify from "fastify";
 import { labelsRoutes } from "./api/labels.js";
+import { settingsRoutes } from "./api/settings.js";
 import { statusRoutes } from "./api/status.js";
 import { starsRoutes } from "./api/stars.js";
 import { syncRoutes } from "./api/sync.js";
@@ -17,6 +18,7 @@ await app.register(tasksRoutes);
 await app.register(labelsRoutes);
 await app.register(starsRoutes);
 await app.register(statusRoutes);
+await app.register(settingsRoutes);
 await app.register(syncRoutes);
 
 // Container health: must not depend on Google connectivity.

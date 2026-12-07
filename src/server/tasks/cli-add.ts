@@ -1,3 +1,4 @@
+import { config } from "../config/env.js";
 import { db } from "../db/client.js";
 import { taskLists } from "../db/schema.js";
 import { createLabel, listLabels, setTaskLabels } from "../labels/label-service.js";
@@ -60,6 +61,9 @@ async function main(): Promise<void> {
   }
 
   const parsed = parseInput(raw);
+  if (config.tasks.requireDueDate && parsed.dueToken === undefined) {
+    throw new CliError("A due date is required (REQUIRE_DUE_DATE is enabled). Add one with @due, for example @tomorrow.");
+  }
   const list = await resolveTaskList(parsed.listToken);
   const due = parsed.dueToken !== undefined ? `${parseDueDate(parsed.dueToken, new Date())}T00:00:00.000Z` : undefined;
   const labels = await resolveLabelIds(parsed.labelNames);

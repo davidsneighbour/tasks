@@ -1,6 +1,6 @@
 import type { LabelColour, LabelIconName } from "@shared/labels";
 import type { StarType } from "@shared/stars";
-import type { LabelDTO, StatusResponse, TaskDTO, TaskListDTO } from "@shared/types";
+import type { LabelDTO, SettingsResponse, StatusResponse, TaskDTO, TaskListDTO } from "@shared/types";
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const requestInit: RequestInit = { ...init };
@@ -24,6 +24,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function getStatus(): Promise<StatusResponse> {
   return request<StatusResponse>("/api/status");
+}
+
+export function getSettings(): Promise<SettingsResponse> {
+  return request<SettingsResponse>("/api/settings");
 }
 
 export type SyncResult =

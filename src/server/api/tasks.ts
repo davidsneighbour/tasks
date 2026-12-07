@@ -60,6 +60,10 @@ function sendTaskServiceError(reply: FastifyReply, error: unknown): void {
     reply.code(400).send({ error: "validation", message: error.issues.map((issue) => issue.message).join("; ") });
     return;
   }
+  if (error instanceof taskService.DueDateRequiredError) {
+    reply.code(400).send({ error: "validation", message: error.message });
+    return;
+  }
   if (error instanceof taskService.TaskNotFoundError) {
     reply.code(404).send({ error: "not-found", message: error.message });
     return;

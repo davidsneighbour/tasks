@@ -4,7 +4,8 @@ import { updateTask } from "@client/lib/api";
 import { Button } from "@client/components/ui/button";
 import { Calendar } from "@client/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@client/components/ui/popover";
-import { dueDateString, formatDueDate } from "@client/lib/due-date";
+import { dueDateString, formatDueDate, toDueValue } from "@client/lib/due-date";
+import { useSettings } from "@client/lib/settings";
 
 export interface DueDatePickerProps {
   taskGtId: string;
@@ -18,17 +19,12 @@ function parseDueDate(due: string | null): Date | undefined {
   return dateString ? new Date(`${dateString}T00:00:00`) : undefined;
 }
 
-// Sent as UTC midnight; GT discards any time portion regardless (verified against the
-// Tasks API reference - the API cannot read or write a time of day for a task).
-function toDueValue(date: Date): string {
-  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())).toISOString();
-}
-
 export function DueDatePicker({ taskGtId, currentDue, onChange }: DueDatePickerProps) {
   const [open, setOpen] = useState(false);
   const [selected, setSelected] = useState<Date | undefined>(() => parseDueDate(currentDue));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const requireDueDate = useSettings()?.requireDueDate ?? false;
 
   function openPicker() {
     setSelected(parseDueDate(currentDue));
@@ -61,15 +57,19 @@ export function DueDatePicker({ taskGtId, currentDue, onChange }: DueDatePickerP
         <PopoverContent className="w-auto p-0" align="start">
           <Calendar mode="single" selected={selected} {...(selected ? { defaultMonth: selected } : {})} onSelect={setSelected} autoFocus />
           <div className="flex items-center justify-between gap-2 border-t border-border p-2">
-            <button
-              type="button"
-              onClick={() => save(null)}
-              disabled={saving}
-              className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50"
-            >
-              <X className="size-3.5" />
-              No due date
-            </button>
+            {requireDueDate ? (
+              <span />
+            ) : (
+              <button
+                type="button"
+                onClick={() => save(null)}
+                disabled={saving}
+                className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-muted disabled:opacity-50"
+              >
+                <X className="size-3.5" />
+                No due date
+              </button>
+            )}
             <Button
               type="button"
               size="icon"

@@ -1,5 +1,5 @@
 import { migrate } from "drizzle-orm/sqlite-proxy/migrator";
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../google/index.js", () => ({
   googleTasksClient: {
@@ -12,10 +12,11 @@ vi.mock("../google/index.js", () => ({
 }));
 
 import { eq } from "drizzle-orm";
+import { config } from "../config/env.js";
 import { db, sqlite } from "../db/client.js";
 import { taskLists, tasks } from "../db/schema.js";
 import { googleTasksClient } from "../google/index.js";
-import { TaskNotFoundError, completeTask, createTask, deleteTask, reopenTask, updateTask } from "./task-service.js";
+import { DueDateRequiredError, TaskNotFoundError, completeTask, createTask, deleteTask, reopenTask, updateTask } from "./task-service.js";
 
 beforeAll(async () => {
   await migrate(
@@ -130,6 +131,57 @@ describe("updateTask, completeTask, reopenTask", () => {
   it("rejects with TaskNotFoundError for a task absent from the cache", async () => {
     await expect(updateTask("does-not-exist", { title: "x" })).rejects.toBeInstanceOf(TaskNotFoundError);
     expect(googleTasksClient.updateTask).not.toHaveBeenCalled();
+  });
+});
+
+describe("REQUIRE_DUE_DATE", () => {
+  // `config` is `as const` for callers; the tests flip the flag at runtime.
+  const taskSettings = config.tasks as { requireDueDate: boolean };
+
+  beforeEach(async () => {
+    taskSettings.requireDueDate = true;
+    await db.insert(tasks).values({
+      gtId: "task-1",
+      gtTaskListId: "list-1",
+      gtParentId: null,
+      title: "Buy milk",
+      notes: null,
+      status: "needsAction",
+      due: null,
+      completedAt: null,
+      position: "0",
+      etag: "etag-1",
+      gtUpdatedAt: "2024-01-01T00:00:00.000Z",
+      syncedAt: "2024-01-01T00:00:00.000Z",
+    });
+  });
+
+  afterEach(() => {
+    taskSettings.requireDueDate = false;
+  });
+
+  it("rejects a create without a due date before calling GT", async () => {
+    await expect(createTask({ taskListGtId: "list-1", title: "Buy milk" })).rejects.toBeInstanceOf(DueDateRequiredError);
+    expect(googleTasksClient.createTask).not.toHaveBeenCalled();
+  });
+
+  it("allows a create with a due date", async () => {
+    vi.mocked(googleTasksClient.createTask).mockResolvedValue(googleTask({ id: "task-2" }));
+
+    await createTask({ taskListGtId: "list-1", title: "Buy milk", due: "2024-01-05T00:00:00.000Z" });
+    expect(googleTasksClient.createTask).toHaveBeenCalledOnce();
+  });
+
+  it("rejects an update that removes the due date", async () => {
+    await expect(updateTask("task-1", { due: null })).rejects.toBeInstanceOf(DueDateRequiredError);
+    expect(googleTasksClient.updateTask).not.toHaveBeenCalled();
+  });
+
+  it("allows an update that does not touch the due date, even on an undated task", async () => {
+    vi.mocked(googleTasksClient.updateTask).mockResolvedValue(googleTask({ title: "Buy oat milk", etag: "etag-2" }));
+
+    await updateTask("task-1", { title: "Buy oat milk" });
+    expect(googleTasksClient.updateTask).toHaveBeenCalledOnce();
   });
 });
 

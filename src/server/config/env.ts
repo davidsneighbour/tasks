@@ -23,6 +23,9 @@ const envSchema = z.object({
   // localhost instead — this app has no auth in front of it, so treat LAN exposure as a
   // deliberate choice on untrusted networks.
   HOST: z.string().min(1).default("0.0.0.0"),
+  // When true, every task created through T must have a due date, and an existing due date
+  // cannot be removed. Tasks that are already undated in GT stay as they are.
+  REQUIRE_DUE_DATE: z.stringbool().default(false),
 });
 
 function loadEnv() {
@@ -53,6 +56,9 @@ export const config = {
   server: {
     port: env.PORT,
     host: env.HOST,
+  },
+  tasks: {
+    requireDueDate: env.REQUIRE_DUE_DATE,
   },
 } as const;
 

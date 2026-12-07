@@ -1,5 +1,6 @@
 import { eq } from "drizzle-orm";
 import type { TaskDTO } from "../../shared/types.js";
+import { config } from "../config/env.js";
 import { db } from "../db/client.js";
 import { tasks } from "../db/schema.js";
 import { googleTasksClient, type GoogleTask } from "../google/index.js";
@@ -12,6 +13,14 @@ export class TaskNotFoundError extends Error {
   constructor(gtId: string) {
     super(`Task ${gtId} was not found in the local cache. Run a sync first.`);
     this.name = "TaskNotFoundError";
+  }
+}
+
+// Raised when REQUIRE_DUE_DATE is on and a mutation would leave a task without a due date.
+export class DueDateRequiredError extends Error {
+  constructor() {
+    super("A due date is required for every task (REQUIRE_DUE_DATE is enabled).");
+    this.name = "DueDateRequiredError";
   }
 }
 
@@ -66,6 +75,7 @@ export interface CreateTaskInput {
 
 // Remote-first: never create a local row before GT confirms the task exists.
 export async function createTask(input: CreateTaskInput): Promise<TaskDTO> {
+  if (config.tasks.requireDueDate && !input.due) throw new DueDateRequiredError();
   const googleTask = await googleTasksClient.createTask(input.taskListGtId, {
     title: input.title,
     ...(input.notes !== undefined && { notes: input.notes }),
@@ -81,8 +91,10 @@ export interface UpdateTaskInput {
   due?: string | null | undefined;
 }
 
-// Remote-first update.
+// Remote-first update. With REQUIRE_DUE_DATE on, a due date can be changed but not removed;
+// an update that does not touch `due` is allowed even on a task that GT already has undated.
 export async function updateTask(taskGtId: string, input: UpdateTaskInput): Promise<TaskDTO> {
+  if (config.tasks.requireDueDate && input.due !== undefined && !input.due) throw new DueDateRequiredError();
   const taskListGtId = await requireLocalTaskListId(taskGtId);
   const googleTask = await googleTasksClient.updateTask(taskListGtId, taskGtId, input);
   return applyGoogleTask(taskListGtId, googleTask);

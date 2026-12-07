@@ -41,6 +41,11 @@ export interface SyncStateDTO {
   lastError: string | null;
 }
 
+export interface SettingsResponse {
+  // Mirrors REQUIRE_DUE_DATE: every task must have a due date.
+  requireDueDate: boolean;
+}
+
 export interface StatusResponse {
   status: ApplicationStatus;
   authenticated: boolean;

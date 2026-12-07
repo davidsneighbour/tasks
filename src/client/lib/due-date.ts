@@ -8,6 +8,12 @@ export function toDateString(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
+// Sent as UTC midnight; GT discards any time portion regardless (verified against the
+// Tasks API reference - the API cannot read or write a time of day for a task).
+export function toDueValue(date: Date): string {
+  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate())).toISOString();
+}
+
 export function dueDateString(due: string | null): string | null {
   return due ? due.slice(0, 10) : null;
 }
